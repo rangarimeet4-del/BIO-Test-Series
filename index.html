@@ -395,16 +395,7 @@ const firebaseConfig = {
 };
 
 firebase.initializeApp(firebaseConfig);
-// FIREBASE APP CHECK
-
-const appCheck = firebase.appCheck();
-
-appCheck.activate(
-    new firebase.appCheck.ReCaptchaEnterpriseProvider(
-        "6Ld_-ksuAAAAANLlaErjtmIzuSpy3br_iXiy5Ell"
-    ),
-    true
-);
+// App Check activation is currently disabled.
 
 const auth = firebase.auth();
 const db = firebase.firestore();
@@ -2369,6 +2360,31 @@ function showRevision() {
 ===================================== */
 
 async function showTeacherDashboard() {
+    // VERIFY TEACHER AUTHENTICATION BEFORE LOADING STUDENT DATA
+    if (!auth.currentUser) {
+        alert("Please login as a teacher first.");
+        return;
+    }
+
+    try {
+        const teacherDoc = await db.collection("users")
+            .doc(auth.currentUser.uid)
+            .get();
+
+        if (
+            !teacherDoc.exists ||
+            teacherDoc.data().role !== "teacher" ||
+            teacherDoc.data().active !== true
+        ) {
+            alert("Access denied. Teacher login required.");
+            return;
+        }
+    } catch (error) {
+        console.error("Teacher verification error:", error);
+        alert("Teacher verification failed.");
+        return;
+    }
+
     // LOAD STUDENT ATTEMPTS FROM FIREBASE
 
 try {
@@ -2638,31 +2654,7 @@ try {
     }
 
     box.innerHTML = html;
-    // VERIFY TEACHER AUTHENTICATION
-    if (!auth.currentUser) {
-        alert("Please login as a teacher first.");
-        return;
-    }
-    try {
-        const teacherDoc = await db.collection("users")
-            .doc(auth.currentUser.uid)
-            .get();
-
-        if (
-            !teacherDoc.exists ||
-            teacherDoc.data().role !== "teacher" ||
-            teacherDoc.data().active !== true
-        ) {
-            alert("Access denied. Teacher login required.");
-            return;
-        }
-
-    } catch (error) {
-        console.error("Teacher verification error:", error);
-        alert("Teacher verification failed.");
-        return;
-    }
-
+}
 
 async function saveTeacherMarks(attemptId) {
     const attempt = history.find(
